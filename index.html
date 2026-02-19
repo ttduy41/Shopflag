@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VINHMOD - HỆ THỐNG GÓI CƯỚC ĐA DẠNG</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --accent: #00a884; --bg: #f8f9fa; --card: #ffffff; --text: #1a1a1a; --border: #e1e4e8; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 50px; }
+        
+        /* AUTH & HEADER */
+        #authScreen { position: fixed; inset: 0; background: #00a884; z-index: 9999; display: flex; align-items: center; justify-content: center; }
+        .auth-box { background: #fff; padding: 40px; border-radius: 25px; width: 350px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        header { position: fixed; top:0; width:100%; height:75px; background:#fff; display:flex; align-items:center; padding:0 25px; box-shadow:0 2px 15px rgba(0,0,0,0.08); z-index:1000; box-sizing:border-box; }
+        .wallet { background:#1a1a1a; color:#00ff88; padding:8px 18px; border-radius:30px; font-weight:bold; margin-left:auto; border: 2px solid var(--accent); }
+
+        /* SIDEBAR ADMIN */
+        #sideMenu { position:fixed; top:0; left:-400px; width:380px; height:100%; background:#fff; z-index:2000; padding:25px; transition:0.5s; box-shadow:15px 0 40px rgba(0,0,0,0.15); overflow-y:auto; box-sizing:border-box; }
+        .admin-panel { display:none; background:#0d1117; color:#58a6ff; padding:20px; border-radius:15px; margin-bottom:20px; font-family:'Courier New', monospace; font-size:12px; border: 1px solid #30363d; }
+
+        /* SHOP GRID & CARDS */
+        .container { margin-top:110px; padding:20px; display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:25px; max-width:1200px; margin-inline:auto; }
+        .product-card { background:#fff; padding:30px; border-radius:25px; border:1px solid var(--border); text-align:center; position:relative; transition: 0.3s; }
+        .product-card:hover { transform: translateY(-8px); box-shadow: 0 15px 30px rgba(0,0,0,0.1); }
+        .stock-tag { position:absolute; top:20px; right:20px; font-size:12px; font-weight:bold; color:var(--accent); background:#e6f7f3; padding:4px 12px; border-radius:10px; }
+
+        /* FORM ELEMENTS */
+        input, select, button { width:100%; padding:14px; margin:10px 0; border-radius:12px; border:1px solid var(--border); outline:none; font-family:inherit; font-size: 15px; }
+        .btn-buy { background:var(--accent); color:#fff; border:none; font-weight:bold; cursor:pointer; text-transform: uppercase; }
+        .btn-buy:hover { filter: brightness(1.1); }
+        
+        /* MODAL */
+        .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:5000; align-items:center; justify-content:center; backdrop-filter: blur(5px); }
+        .modal-content { background:#fff; padding:35px; border-radius:30px; width:380px; text-align:center; border:4px solid var(--accent); animation: scaleUp 0.3s ease; }
+        @keyframes scaleUp { from {transform: scale(0.8); opacity: 0;} to {transform: scale(1); opacity: 1;} }
+    </style>
+</head>
+<body>
+
+    <div id="keyModal" class="modal">
+        <div class="modal-content">
+            <h1 style="color:var(--accent); margin:0;">THÀNH CÔNG ✅</h1>
+            <p style="color: #666;">Cảm ơn sếp! Key của gói sếp chọn đây:</p>
+            <div id="keyDisp" style="background:#f8f9fa; padding:20px; border-radius:15px; font-weight:800; font-size:22px; margin:20px 0; border:2px dashed var(--accent); color: #333;"></div>
+            <button class="btn-buy" onclick="copyAndClose()">SAO CHÉP & ĐÓNG</button>
+        </div>
+    </div>
+
+    <div id="authScreen">
+        <div class="auth-box">
+            <h1 id="authTitle" style="color: var(--accent); font-weight: 900;">VINHMOD LOGIN</h1>
+            <input type="text" id="uIn" placeholder="Tên tài khoản...">
+            <input type="password" id="pIn" placeholder="Mật khẩu...">
+            <div id="loginGroup">
+                <button class="btn-buy" onclick="login()">ĐĂNG NHẬP</button>
+                <p style="font-size:13px; color: #888;">Chưa có tài khoản? <a href="#" onclick="toggleAuth(false)" style="color: var(--accent); font-weight: bold;">Đăng ký</a></p>
+            </div>
+            <div id="regGroup" style="display:none">
+                <button class="btn-buy" style="background:#333" onclick="register()">TẠO TÀI KHOẢN</button>
+                <p style="font-size:13px; color: #888;">Đã có nick rồi? <a href="#" onclick="toggleAuth(true)" style="color: var(--accent); font-weight: bold;">Quay lại</a></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="app" style="display:none">
+        <header>
+            <div onclick="openMenu()" style="font-size:28px; cursor:pointer; color: var(--accent);">☰</div>
+            <div style="margin-left:20px; font-weight:900; font-size: 24px; color:var(--accent); letter-spacing: -1px;">VINHMOD.SHOP</div>
+            <div class="wallet"><span id="uBal">0</span>đ</div>
+        </header>
+
+        <div id="sideMenu">
+            <div id="adminPanel" class="admin-panel">
+                <div style="color:#ffae00; font-weight:bold;">🖥️ MÁY CHỦ VINHMOD</div>
+                <hr style="border: 0.1px solid #333;">
+                <div id="serverLogs" style="height:120px; overflow-y:auto; margin-bottom:10px;"></div>
+                <div style="color:#ffae00; font-weight:bold;">👤 DỮ LIỆU KHÁCH</div>
+                <div id="userLogs" style="height:120px; overflow-y:auto; margin-bottom:10px;"></div>
+                <div style="color:#00ff88;">🤖 LỆNH ROBOT</div>
+                <input type="text" id="cmdAI" placeholder="them key itachi k1,k2..." style="background:#1a1a1a; color:#0f8; border:1px solid #333;">
+                <button onclick="runAI()" style="background:#00ff88; color:#000; font-weight:bold; border:none;">NẠP HÀNG NGAY</button>
+                <hr style="border: 0.1px solid #333;">
+                <div id="pendingArea"></div>
+            </div>
+
+            <h3 style="margin-top:0;">💳 NẠP TIỀN QUA THẺ</h3>
+            <select id="cVal">
+                <option value="20000">Thẻ 20,000đ</option>
+                <option value="50000">Thẻ 50,000đ</option>
+                <option value="100000">Thẻ 100,000đ</option>
+                <option value="200000">Thẻ 200,000đ</option>
+                <option value="500000">Thẻ 500,000đ</option>
+            </select>
+            <input id="cSeri" placeholder="Nhập Số Seri thẻ...">
+            <input id="cPin" placeholder="Nhập Mã PIN thẻ...">
+            <button class="btn-buy" onclick="napThe()">GỬI THẺ CHỜ DUYỆT</button>
+            <button onclick="location.reload()" style="background:#f8f9fa; color:#dc3545; border:1px solid #dc3545; margin-top:20px;">ĐĂNG XUẤT</button>
+        </div>
+
+        <div id="overlay" onclick="closeMenu()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:1500;"></div>
+        
+        <div class="container" id="shopGrid"></div>
+    </div>
+
+    <script>
+        // --- 1. CSDL VÀ CẤU HÌNH GÓI ---
+        let db = JSON.parse(localStorage.getItem('VM_FINAL_DATA')) || {
+            users: { "vinhmoddz": { pass: "vinhmoddz", bal: 1000000, admin: true } },
+            products: [
+                { 
+                    id: 0, slug: "itachi", name: "Itachi Mod Menu", 
+                    plans: { "1d": 10000, "7d": 50000, "30d": 150000, "vv": 500000 },
+                    keys: [] 
+                },
+                { 
+                    id: 1, slug: "hopper", name: "Hopper Plus VIP", 
+                    plans: { "1d": 15000, "7d": 70000, "30d": 200000, "vv": 700000 },
+                    keys: [] 
+                }
+            ],
+            history: [],
+            pending: []
+        };
+        let curU = null;
+
+        function save() {
+            localStorage.setItem('VM_FINAL_DATA', JSON.stringify(db));
+            if(curU) { renderShop(); if(db.users[curU].admin) renderAdmin(); }
+        }
+
+        // --- 2. HỆ THỐNG AUTH ---
+        function toggleAuth(isLog) {
+            document.getElementById('authTitle').innerText = isLog ? "VINHMOD LOGIN" : "VINHMOD REGISTER";
+            document.getElementById('loginGroup').style.display = isLog ? "block" : "none";
+            document.getElementById('regGroup').style.display = isLog ? "none" : "block";
+        }
+        function register() {
+            let u = document.getElementById('uIn').value.trim(), p = document.getElementById('pIn').value.trim();
+            if(!u || !p) return alert("Sếp đừng để trống nhé!");
+            if(db.users[u]) return alert("Nick này có người dùng rồi!");
+            db.users[u] = { pass: p, bal: 0, admin: false };
+            save(); alert("Đăng ký thành công! Mời sếp đăng nhập."); toggleAuth(true);
+        }
+        function login() {
+            let u = document.getElementById('uIn').value.trim(), p = document.getElementById('pIn').value.trim();
+            if(db.users[u] && db.users[u].pass === p) {
+                curU = u;
+                document.getElementById('authScreen').style.display = 'none';
+                document.getElementById('app').style.display = 'block';
+                document.getElementById('adminPanel').style.display = db.users[u].admin ? 'block' : 'none';
+                save();
+            } else alert("Thông tin không chính xác!");
+        }
+
+        // --- 3. CƠ CHẾ SHOP & CHỌN GÓI ---
+        function renderShop() {
+            document.getElementById('uBal').innerText = db.users[curU].bal.toLocaleString();
+            let grid = document.getElementById('shopGrid'); grid.innerHTML = "";
+            db.products.forEach(p => {
+                grid.innerHTML += `
+                    <div class="product-card">
+                        <span class="stock-tag">Sẵn có: ${p.keys.length}</span>
+                        <h2 style="margin-top:0; font-weight:900;">${p.name}</h2>
+                        <p style="font-size:13px; color:#888;">Chọn gói thời gian bên dưới:</p>
+                        <select id="plan-${p.id}" onchange="updatePriceDisp(${p.id})">
+                            <option value="1d">Gói 1 Ngày - ${p.plans['1d'].toLocaleString()}đ</option>
+                            <option value="7d">Gói 7 Ngày - ${p.plans['7d'].toLocaleString()}đ</option>
+                            <option value="30d">Gói 30 Ngày - ${p.plans['30d'].toLocaleString()}đ</option>
+                            <option value="vv">Vĩnh Viễn - ${p.plans['vv'].toLocaleString()}đ</option>
+                        </select>
+                        <button class="btn-buy" onclick="buy(${p.id})">THANH TOÁN NGAY</button>
+                    </div>`;
+            });
+        }
+
+        function buy(id) {
+            let p = db.products[id];
+            let planSelected = document.getElementById(`plan-${p.id}`).value;
+            let cost = p.plans[planSelected];
+
+            if(db.users[curU].bal < cost) return alert("Sếp không đủ tiền mua gói này rồi!");
+            if(p.keys.length === 0) return alert("Kho đang hết key cho sản phẩm này!");
+
+            // CƠ CHẾ: Lấy key -> Xóa khỏi kho -> Trừ tiền
+            let keyBought = p.keys.shift(); 
+            db.users[curU].bal -= cost;
+            
+            // Ghi vào lịch sử máy chủ
+            db.history.unshift({ 
+                t: new Date().toLocaleString(), 
+                u: curU, 
+                item: p.name + " (" + planSelected + ")", 
+                k: keyBought 
+            });
+
+            save();
+            document.getElementById('keyDisp').innerText = keyBought;
+            document.getElementById('keyModal').style.display = 'flex';
+        }
+
+        // --- 4. HỆ THỐNG MÁY CHỦ QUẢN TRỊ ---
+        function renderAdmin() {
+            document.getElementById('serverLogs').innerHTML = db.history.map(h => `[${h.t}] ${h.u} mua ${h.item} <br>> Key: ${h.k}<br>---`).join('<br>');
+            document.getElementById('userLogs').innerHTML = Object.keys(db.users).map(u => `👤 ${u} | MK: ${db.users[u].pass} | Ví: ${db.users[u].bal}đ`).join('<br>');
+            document.getElementById('pendingArea').innerHTML = db.pending.map(c => `
+                <div style="background:#1a1a1a; padding:10px; border-radius:10px; margin-top:10px; border:1px solid #333;">
+                    ${c.u} nạp ${c.v}đ <br> Seri: ${c.s} | Pin: ${c.p} <br>
+                    <div style="margin-top:5px;">
+                        <button onclick="duyet(${c.id}, true)" style="background:#00ff88; color:#000; border:none; width:48%; padding:5px; font-weight:bold;">DUYỆT</button>
+                        <button onclick="duyet(${c.id}, false)" style="background:#ff4444; color:#fff; border:none; width:48%; padding:5px; font-weight:bold;">HỦY</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        function runAI() {
+            let cmd = document.getElementById('cmdAI').value.toLowerCase();
+            if(cmd.startsWith("them key")) {
+                let parts = cmd.split(" "), slug = parts[2], keyStr = cmd.split(slug + " ")[1];
+                let p = db.products.find(x => x.slug === slug);
+                if(p && keyStr) {
+                    let keys = keyStr.split(",").map(k => k.trim());
+                    p.keys.push(...keys);
+                    save(); alert("Hệ thống: Đã nạp " + keys.length + " key vào kho " + p.slug);
+                    document.getElementById('cmdAI').value = "";
+                }
+            }
+        }
+
+        function napThe() {
+            let s = document.getElementById('cSeri').value.trim(), p = document.getElementById('cPin').value.trim();
+            if(!s || !p) return alert("Nhập đủ Seri/Pin!");
+            db.pending.push({ id: Date.now(), u: curU, s: s, p: p, v: parseInt(document.getElementById('cVal').value) });
+            save(); alert("Đã gửi thông tin thẻ. Sếp hãy chờ được duyệt nhé!");
+        }
+
+        function duyet(id, ok) {
+            let c = db.pending.find(x => x.id === id);
+            if(ok && c) db.users[c.u].bal += c.v;
+            db.pending = db.pending.filter(x => x.id !== id);
+            save();
+        }
+
+        // --- GIAO DIỆN PHỤ ---
+        function copyAndClose() { 
+            navigator.clipboard.writeText(document.getElementById('keyDisp').innerText); 
+            document.getElementById('keyModal').style.display = 'none'; 
+            alert("Đã copy key thành công!"); 
+        }
+        function openMenu() { document.getElementById('sideMenu').style.left = '0'; document.getElementById('overlay').style.display = 'block'; }
+        function closeMenu() { document.getElementById('sideMenu').style.left = '-400px'; document.getElementById('overlay').style.display = 'none'; }
+    </script>
+</body>
+</html>
